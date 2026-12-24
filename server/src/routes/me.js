@@ -1,8 +1,5 @@
-import { createWriteStream, promises as fsp } from 'node:fs';
-import { join } from 'node:path';
-import { pipeline } from 'node:stream/promises';
-
 import { requireUser, serializeUser } from '../auth.js';
+import { readPart } from '../media.js';
 
 const AVATAR_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
@@ -22,18 +19,16 @@ export async function registerMeRoutes(app) {
     if (!part || !AVATAR_TYPES.has(part.mimetype)) {
       return reply.code(400).send({ error: 'invalid_avatar_type' });
     }
-    const dir = join(app.mediaDir, 'avatars');
-    await fsp.mkdir(dir, { recursive: true });
-    const ext = part.mimetype.split('/')[1].replace('jpeg', 'jpg');
-    // Remove any previous avatar with a different extension.
-    for (const old of await fsp.readdir(dir).catch(() => [])) {
-      if (old.startsWith(`${request.user.id}.`)) await fsp.unlink(join(dir, old)).catch(() => {});
-    }
-    await pipeline(part.file, createWriteStream(join(dir, `${request.user.id}.${ext}`)));
-    if (part.file.truncated) {
-      await fsp.unlink(join(dir, `${request.user.id}.${ext}`)).catch(() => {});
+    const bytes = await readPart(part);
+    if (!bytes) {
       return reply.code(413).send({ error: 'avatar_too_large' });
     }
+    const ext = part.mimetype.split('/')[1].replace('jpeg', 'jpg');
+    // One file per user: the old one may have another extension.
+    for (const old of await app.storage.list('avatars', `${request.user.id}.`)) {
+      await app.storage.remove(app.storage.path('avatars', old)).catch(() => {});
+    }
+    await app.storage.write(app.storage.path('avatars', `${request.user.id}.${ext}`), bytes);
     const now = Date.now();
     app.db.prepare('UPDATE users SET avatar_at = ? WHERE id = ?').run(now, request.user.id);
     const user = app.db

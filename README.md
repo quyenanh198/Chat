@@ -19,7 +19,7 @@ Out of scope for this MVP: end-to-end encryption, calls, filters, reactions, typ
 
 ## Stack
 
-- **Server**: Node 22, Fastify 5, `@fastify/websocket`, `@fastify/cookie`, `@fastify/multipart`, `@fastify/static`, better-sqlite3, web-push, argon2, JWT (`jose`). Tests: Vitest + `fastify.inject`.
+- **Server**: Node 22, Fastify 5, `@fastify/websocket`, `@fastify/cookie`, `@fastify/multipart`, `@fastify/static`, better-sqlite3, web-push, scrypt (built into Node), JWT (`jose`). Tests: Vitest + `fastify.inject`.
 - **Web**: React 18 + Vite + TypeScript, React Router, plain CSS (dark, mobile-first).
 - **Packaging**: one Docker image — a multi-stage build that compiles the web app and serves it (plus the API) from a single Fastify process.
 
@@ -48,7 +48,7 @@ npx web-push generate-vapid-keys
 
 ```bash
 npm i
-npm test               # 130 tests, vitest
+npm test               # vitest; the route tests also run on the Cloudflare router
 SESSION_SECRET=devsecret DATA_DIR=/tmp/lazybutts-dev node src/server.js
 ```
 
@@ -74,6 +74,17 @@ bash scripts/smoke.sh
 ```
 
 Exits `0` only if every step passes; the server process and temp data directory are cleaned up automatically on exit (success or failure).
+
+## Running on Cloudflare
+
+`cloud/` runs the same routes on Cloudflare, so the chat works while the Mac is off. It fits the free plan.
+
+- One Durable Object holds the SQLite database and the open WebSockets; uploads are in the R2 bucket `chat-media`.
+- `server/src/core.js` is shared. `cloud/http.js` stands in for Fastify, `cloud/db.js` for better-sqlite3 and `cloud/storage.js` for the disk.
+- The secrets `SESSION_SECRET` and `BOOTSTRAP_INVITE` are required (`npx wrangler@4 secret put NAME`); the other variables above are optional there too.
+- Photo previews are the original file: nothing resizes images there.
+- The games under the same host (`/farm`, `/gunny`, …) are passed on to the Mac.
+- Deploy with `npm run deploy` in `cloud/`. The database on the Mac is separate; nothing is synced.
 
 ## Production (Docker)
 

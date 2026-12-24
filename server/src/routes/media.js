@@ -1,6 +1,5 @@
-import { readFile, unlink } from 'node:fs/promises';
 import { requireUser } from '../auth.js';
-import { saveUpload, mimeForPath, ensureThumb, thumbPathFor, UnsupportedMediaTypeError } from '../media.js';
+import { saveUpload, mimeForPath, UnsupportedMediaTypeError } from '../media.js';
 
 const MEDIA_TTL_MS = 24 * 60 * 60 * 1000; // media messages expire 24h after send, both modes
 
@@ -73,7 +72,7 @@ export async function registerMediaRoutes(app) {
 
     let saved;
     try {
-      saved = await saveUpload(part, app.mediaDir);
+      saved = await saveUpload(part, app.storage);
     } catch (err) {
       if (err instanceof UnsupportedMediaTypeError) {
         return reply.code(415).send({ error: 'unsupported_media_type' });
@@ -147,7 +146,11 @@ export async function registerMediaRoutes(app) {
     // 'once') but BEFORE any deletion below, so the bytes we send back are
     // safe even if this call turns out to be the one that triggers the
     // unlink.
-    const buffer = await readFile(message.media_path);
+    // `whole`: a view-once file may be removed below, before a streamed reply has been sent.
+    const buffer = await app.storage.read(message.media_path, { whole: message.media_mode === 'once' });
+    if (!buffer) {
+      return reply.code(404).send({ error: 'not_found' });
+    }
 
     if (!isSender && message.media_mode === 'once') {
       const recipientIds = getParticipantIds(db, message.conversation_id).filter(
@@ -163,8 +166,7 @@ export async function registerMediaRoutes(app) {
           db.prepare('DELETE FROM messages WHERE id = ?').run(messageId);
         });
         deleteTx();
-        await unlink(message.media_path).catch(() => {});
-        await unlink(thumbPathFor(message.media_path)).catch(() => {});
+        await app.storage.remove(message.media_path).catch(() => {});
       }
     }
 
@@ -194,9 +196,12 @@ export async function registerMediaRoutes(app) {
       return reply.code(403).send({ error: 'no_preview' });
     }
 
-    const thumbPath = await ensureThumb(message.media_path);
+    const thumbPath = await app.storage.thumbnail(message.media_path);
     const servePath = thumbPath || message.media_path;
-    const buffer = await readFile(servePath);
+    const buffer = await app.storage.read(servePath);
+    if (!buffer) {
+      return reply.code(404).send({ error: 'not_found' });
+    }
     reply.header('cache-control', 'private, max-age=86400');
     return reply.type(thumbPath ? 'image/webp' : mimeForPath(message.media_path)).send(buffer);
   });

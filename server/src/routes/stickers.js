@@ -1,8 +1,5 @@
-import { createWriteStream, promises as fsp } from 'node:fs';
-import { join } from 'node:path';
-import { pipeline } from 'node:stream/promises';
-
 import { requireUser } from '../auth.js';
+import { readPart } from '../media.js';
 
 const STICKER_TYPES = new Map([
   ['image/png', 'png'],
@@ -14,7 +11,7 @@ const STICKER_TYPES = new Map([
 // Family sticker pack: anyone can add, everyone sees them, the uploader
 // (or an admin) can delete. Files live in <media>/stickers/<id>.<ext>.
 export async function registerStickerRoutes(app) {
-  const dir = () => join(app.mediaDir, 'stickers');
+  const pathOf = (name) => app.storage.path('stickers', name);
 
   app.get('/stickers', { preHandler: requireUser }, async (request, reply) => {
     const rows = app.db
@@ -35,18 +32,14 @@ export async function registerStickerRoutes(app) {
     if (!ext) {
       return reply.code(400).send({ error: 'invalid_sticker_type' });
     }
-    await fsp.mkdir(dir(), { recursive: true });
-    const info = app.db
-      .prepare('INSERT INTO custom_stickers (uploader_id, ext, created_at) VALUES (?, ?, ?)')
-      .run(request.user.id, ext, Date.now());
-    const id = info.lastInsertRowid;
-    const path = join(dir(), `${id}.${ext}`);
-    await pipeline(part.file, createWriteStream(path));
-    if (part.file.truncated) {
-      await fsp.unlink(path).catch(() => {});
-      app.db.prepare('DELETE FROM custom_stickers WHERE id = ?').run(id);
+    const bytes = await readPart(part);
+    if (!bytes) {
       return reply.code(413).send({ error: 'sticker_too_large' });
     }
+    const id = app.db
+      .prepare('INSERT INTO custom_stickers (uploader_id, ext, created_at) VALUES (?, ?, ?)')
+      .run(request.user.id, ext, Date.now()).lastInsertRowid;
+    await app.storage.write(pathOf(`${id}.${ext}`), bytes);
     return reply.code(201).send({ id, url: `/api/stickers/img/${id}.${ext}`, mine: true });
   });
 
@@ -59,14 +52,14 @@ export async function registerStickerRoutes(app) {
       return reply.code(403).send({ error: 'not_yours' });
     }
     app.db.prepare('DELETE FROM custom_stickers WHERE id = ?').run(id);
-    await fsp.unlink(join(dir(), `${id}.${row.ext}`)).catch(() => {});
+    await app.storage.remove(pathOf(`${id}.${row.ext}`)).catch(() => {});
     return reply.send({ ok: true });
   });
 
   app.get('/stickers/img/:file', { preHandler: requireUser }, async (request, reply) => {
     const m = /^(\d+)\.(png|gif|webp|jpg)$/.exec(String(request.params.file));
     if (!m) return reply.code(400).send({ error: 'invalid_file' });
-    const bytes = await fsp.readFile(join(dir(), m[0])).catch(() => null);
+    const bytes = await app.storage.read(pathOf(m[0]));
     if (!bytes) return reply.code(404).send({ error: 'not_found' });
     const type = m[2] === 'jpg' ? 'image/jpeg' : `image/${m[2]}`;
     reply.header('cache-control', 'private, max-age=604800');

@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { requireUser } from '../auth.js';
 import { saveUpload, mimeForPath, UnsupportedMediaTypeError } from '../media.js';
 
@@ -17,7 +16,7 @@ export async function registerStoryRoutes(app) {
 
     let saved;
     try {
-      saved = await saveUpload(part, app.mediaDir);
+      saved = await saveUpload(part, app.storage);
     } catch (err) {
       if (err instanceof UnsupportedMediaTypeError) {
         return reply.code(415).send({ error: 'unsupported_media_type' });
@@ -89,7 +88,10 @@ export async function registerStoryRoutes(app) {
       return reply.code(404).send({ error: 'not_found' });
     }
 
-    const buffer = await readFile(story.media_path);
+    const buffer = await app.storage.read(story.media_path);
+    if (!buffer) {
+      return reply.code(404).send({ error: 'not_found' });
+    }
 
     db.prepare(
       'INSERT OR IGNORE INTO story_views (story_id, user_id, viewed_at) VALUES (?, ?, ?)',
