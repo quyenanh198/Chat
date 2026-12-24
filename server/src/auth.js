@@ -1,20 +1,31 @@
-import argon2 from 'argon2';
+import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { SignJWT, jwtVerify } from 'jose';
 
 export const SESSION_COOKIE_NAME = 'lb_session';
 const JWT_ALG = 'HS256';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
-// Hashes a plaintext password for storage (users.pass_hash).
-export function hashPassword(password) {
-  return argon2.hash(password);
+// scrypt because it is built into both Node and Cloudflare Workers; the parameters are OWASP's (16 MB of memory).
+const SCRYPT = { N: 2 ** 14, r: 8, p: 5 };
+const scryptAsync = promisify(scrypt);
+
+// Hashes a plaintext password for storage (users.pass_hash): `scrypt$<salt>$<key>`.
+export async function hashPassword(password) {
+  const salt = randomBytes(16);
+  const key = await scryptAsync(String(password).normalize('NFC'), salt, 32, SCRYPT);
+  return `scrypt$${salt.toString('base64')}$${key.toString('base64')}`;
 }
 
-// Verifies a plaintext password against a stored argon2 hash. Never throws —
+// Verifies a plaintext password against a stored hash. Never throws —
 // a malformed hash or wrong password both resolve to false.
 export async function verifyPassword(hash, password) {
   try {
-    return await argon2.verify(hash, password);
+    const [scheme, salt, key] = hash.split('$');
+    const expected = Buffer.from(key, 'base64');
+    if (scheme !== 'scrypt' || expected.length !== 32) return false;
+    const actual = await scryptAsync(String(password).normalize('NFC'), Buffer.from(salt, 'base64'), 32, SCRYPT);
+    return timingSafeEqual(actual, expected);
   } catch {
     return false;
   }

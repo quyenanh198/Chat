@@ -34,10 +34,10 @@ function isValidUsername(username) {
   );
 }
 
-// Cheap, synchronous, read-only checks run BEFORE the expensive argon2 hash
+// Cheap, synchronous, read-only checks run BEFORE the expensive password hash
 // below — a flood of registration attempts with a bogus/reused invite code
 // or an already-taken username would otherwise force the server to pay a
-// full argon2 hash (deliberately slow, that's the point of it) per attempt,
+// full password hash (deliberately slow, that's the point of it) per attempt,
 // which is itself a cheap CPU-exhaustion DoS. Returns {status, error} to
 // reject early, or null when nothing obviously wrong was found.
 //
@@ -104,7 +104,7 @@ export async function registerAuthRoutes(app) {
       return reply.code(precheck.status).send({ error: precheck.error });
     }
 
-    // Hash BEFORE touching the db. argon2.hash awaits onto the event loop;
+    // Hash BEFORE touching the db. hashPassword awaits onto the event loop;
     // if the count/invite/username reads happened before that await and the
     // insert after, two concurrent registrations could interleave between
     // them (both see "no users yet", or both see an unused invite) and both
@@ -221,7 +221,7 @@ export async function registerAuthRoutes(app) {
     const row = user
       ? db.prepare('SELECT used_at, expires_at FROM password_resets WHERE code = ? AND user_id = ?').get(normalized, user.id)
       : null;
-    // Kiểm tra rẻ trước khi băm argon2 (cố ý chậm), như ở register.
+    // Kiểm tra rẻ trước khi băm password (cố ý chậm), như ở register.
     if (!row || row.used_at || row.expires_at < now) {
       return reply.code(403).send({ error: 'invalid_reset' });
     }

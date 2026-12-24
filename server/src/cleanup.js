@@ -1,7 +1,3 @@
-import { unlink } from 'node:fs/promises';
-
-import { thumbPathFor } from './media.js';
-
 const DEFAULT_INTERVAL_MS = 60_000;
 
 // One cleanup pass: hard-deletes every message/story whose expires_at has
@@ -16,24 +12,23 @@ const DEFAULT_INTERVAL_MS = 60_000;
 // A best-effort unlink failure (file already gone, e.g. from a previous
 // crashed run) is swallowed — the row is still removed from the db either
 // way, since a missing file is not a reason to keep a dead row around.
-export async function runCleanup(db, mediaDir) {
+export async function runCleanup(db, storage) {
   const now = Date.now();
 
   const expiredMessages = db.prepare('SELECT id, media_path FROM messages WHERE expires_at <= ?').all(now);
   db.prepare('DELETE FROM messages WHERE expires_at <= ?').run(now);
   for (const { media_path } of expiredMessages) {
     if (media_path) {
-      await unlink(media_path).catch(() => {});
+      await storage.remove(media_path).catch(() => {});
       // Image messages may have a lazily generated preview sitting next to
       // the original (see media.js's ensureThumb) — sweep it along.
-      await unlink(thumbPathFor(media_path)).catch(() => {});
     }
   }
 
   const expiredStories = db.prepare('SELECT id, media_path FROM stories WHERE expires_at <= ?').all(now);
   db.prepare('DELETE FROM stories WHERE expires_at <= ?').run(now);
   for (const { media_path } of expiredStories) {
-    await unlink(media_path).catch(() => {});
+    await storage.remove(media_path).catch(() => {});
   }
 
   db.prepare('DELETE FROM media_views WHERE message_id NOT IN (SELECT id FROM messages)').run();
@@ -47,9 +42,9 @@ export async function runCleanup(db, mediaDir) {
 // error) is logged and does not kill the interval — the next tick tries
 // again. Returns stop(), which cancels the interval (tests, graceful
 // shutdown).
-export function startCleanup(db, mediaDir, intervalMs = DEFAULT_INTERVAL_MS) {
+export function startCleanup(db, storage, intervalMs = DEFAULT_INTERVAL_MS) {
   const timer = setInterval(() => {
-    runCleanup(db, mediaDir).catch((err) => {
+    runCleanup(db, storage).catch((err) => {
       console.error('[cleanup] pass failed:', err);
     });
   }, intervalMs);

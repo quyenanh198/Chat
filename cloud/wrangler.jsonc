@@ -1,0 +1,26 @@
+// Lazybutts on Cloudflare. Deploy: npm run deploy (in cloud/)
+{
+  "name": "chat",
+  "main": "worker.js",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  // A route, not a custom domain: the hostname keeps its DNS record to the Mac, which the games still need, and
+  // removing the route undoes the move.
+  "routes": [{ "pattern": "chat.lazybutts.com/*", "zone_name": "lazybutts.com" }],
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*", "/ws", "/internal/*",
+      "/farm", "/farm/*", "/garden", "/garden/*", "/gunny", "/gunny/*", "/worms", "/worms/*",
+      "/serpent", "/serpent/*", "/mahjong", "/mahjong/*", "/blockpuzzle", "/blockpuzzle/*"
+    ]
+  },
+  "durable_objects": { "bindings": [{ "name": "CHAT", "class_name": "ChatServer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatServer"] }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "chat-media" }]
+  // Secrets (npx wrangler secret put NAME): SESSION_SECRET and BOOTSTRAP_INVITE are required; VAPID_PUBLIC_KEY,
+  // VAPID_PRIVATE_KEY, VAPID_SUBJECT, GIF_GIPHY_KEY and FARM_INTERNAL_SECRET turn on what they do on the Mac.
+}

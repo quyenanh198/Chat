@@ -1,5 +1,7 @@
 import webpush from 'web-push';
 
+export { webpush };
+
 // A single unreachable/slow push endpoint must never make sendPush (and
 // therefore whatever triggered it) hang indefinitely — some push services
 // have been known to accept a connection and simply never respond. 5s is
@@ -38,7 +40,7 @@ function withTimeout(promise, ms) {
 // `hasOpenSocket(userId)` — typically ws.js's hasOpenSocket — lets sendPush
 // skip anyone already reachable live over their websocket, per spec: push
 // only goes to participants without an open connection.
-export function createPush(config, db, hasOpenSocket, logger = console, pushTimeoutMs = DEFAULT_PUSH_TIMEOUT_MS) {
+export function createPush(config, db, hasOpenSocket, logger = console, pushTimeoutMs = DEFAULT_PUSH_TIMEOUT_MS, send = (sub, body) => webpush.sendNotification(sub, body)) {
   const vapid = config.vapid;
 
   if (vapid) {
@@ -80,7 +82,7 @@ export function createPush(config, db, hasOpenSocket, logger = console, pushTime
       subs.map(async (sub) => {
         try {
           const res = await withTimeout(
-            webpush.sendNotification(
+            send(
               { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
               body,
             ),

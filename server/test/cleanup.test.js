@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runCleanup, startCleanup } from '../src/cleanup.js';
+import { diskStorage } from '../src/storage.js';
 import { makeTestDb } from './helpers.js';
 
 function makeFile(mediaDir, name) {
@@ -59,7 +60,7 @@ describe('runCleanup', () => {
     const expiredId = insertTextMessage(db, { conversationId, senderId, expiresAt: now - 1 });
     const aliveId = insertTextMessage(db, { conversationId, senderId, expiresAt: now + 100_000 });
 
-    await runCleanup(db, '/unused-media-dir');
+    await runCleanup(db, diskStorage('/unused-media-dir'));
 
     expect(db.prepare('SELECT 1 FROM messages WHERE id = ?').get(expiredId)).toBeUndefined();
     expect(db.prepare('SELECT 1 FROM messages WHERE id = ?').get(aliveId)).toBeTruthy();
@@ -74,7 +75,7 @@ describe('runCleanup', () => {
 
     expect(existsSync(filePath)).toBe(true);
 
-    await runCleanup(db, mediaDir);
+    await runCleanup(db, diskStorage(mediaDir));
 
     expect(existsSync(filePath)).toBe(false);
     expect(db.prepare('SELECT 1 FROM messages WHERE id = ?').get(messageId)).toBeUndefined();
@@ -92,7 +93,7 @@ describe('runCleanup', () => {
       expiresAt: Date.now() + 100_000,
     });
 
-    await runCleanup(db, mediaDir);
+    await runCleanup(db, diskStorage(mediaDir));
 
     expect(existsSync(filePath)).toBe(true);
     expect(db.prepare('SELECT 1 FROM messages WHERE id = ?').get(messageId)).toBeTruthy();
@@ -106,7 +107,7 @@ describe('runCleanup', () => {
     const expiredId = insertStory(db, { userId, mediaPath: expiredPath, expiresAt: Date.now() - 1 });
     const aliveId = insertStory(db, { userId, mediaPath: alivePath, expiresAt: Date.now() + 100_000 });
 
-    await runCleanup(db, mediaDir);
+    await runCleanup(db, diskStorage(mediaDir));
 
     expect(existsSync(expiredPath)).toBe(false);
     expect(existsSync(alivePath)).toBe(true);
@@ -121,7 +122,7 @@ describe('runCleanup', () => {
     db.prepare('INSERT INTO media_views (message_id, user_id, viewed_at) VALUES (999, ?, ?)').run(userId, Date.now());
     db.prepare('INSERT INTO story_views (story_id, user_id, viewed_at) VALUES (999, ?, ?)').run(userId, Date.now());
 
-    await runCleanup(db, mediaDir);
+    await runCleanup(db, diskStorage(mediaDir));
 
     expect(db.prepare('SELECT COUNT(*) AS c FROM media_views').get().c).toBe(0);
     expect(db.prepare('SELECT COUNT(*) AS c FROM story_views').get().c).toBe(0);
@@ -145,7 +146,7 @@ describe('runCleanup', () => {
       Date.now(),
     );
 
-    await runCleanup(db, mediaDir);
+    await runCleanup(db, diskStorage(mediaDir));
 
     expect(db.prepare('SELECT 1 FROM media_views WHERE message_id = ?').get(messageId)).toBeTruthy();
     expect(existsSync(filePath)).toBe(true);
@@ -163,7 +164,7 @@ describe('runCleanup', () => {
       expiresAt: Date.now() - 1,
     });
 
-    await expect(runCleanup(db, mediaDir)).resolves.toBeUndefined();
+    await expect(runCleanup(db, diskStorage(mediaDir))).resolves.toBeUndefined();
     expect(db.prepare('SELECT 1 FROM messages WHERE id = ?').get(messageId)).toBeUndefined();
   });
 });
@@ -175,7 +176,7 @@ describe('startCleanup', () => {
     const conversationId = insertConversation(db);
     const expiredId = insertTextMessage(db, { conversationId, senderId, expiresAt: Date.now() - 1 });
 
-    const stop = startCleanup(db, mediaDir, 20);
+    const stop = startCleanup(db, diskStorage(mediaDir), 20);
     try {
       await new Promise((resolve) => setTimeout(resolve, 80));
       expect(db.prepare('SELECT 1 FROM messages WHERE id = ?').get(expiredId)).toBeUndefined();
@@ -186,7 +187,7 @@ describe('startCleanup', () => {
 
   it('stop() prevents any further cleanup pass', async () => {
     const { db, mediaDir } = makeTestDb();
-    const stop = startCleanup(db, mediaDir, 20);
+    const stop = startCleanup(db, diskStorage(mediaDir), 20);
     stop();
 
     const senderId = insertUser(db, 'alice');

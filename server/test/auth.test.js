@@ -139,7 +139,7 @@ describe('POST /api/auth/register', () => {
   });
 
   // I1: the count/invite/username-free checks run as a cheap synchronous
-  // pre-check BEFORE the (deliberately slow) argon2 hash, so a bogus invite
+  // pre-check BEFORE the (deliberately slow) password hash, so a bogus invite
   // can't be used to force a hash per attempt. Functionally this must still
   // produce the exact same rejection the authoritative registerTx would —
   // this test only observes the outward behavior (still 403 for a bogus

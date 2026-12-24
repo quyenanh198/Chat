@@ -1,0 +1,8 @@
+{
+  "name": "lazybutts-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "npm --prefix ../web run build && cp _headers ../web/dist/_headers && npx wrangler@4 deploy"
+  }
+}
