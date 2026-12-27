@@ -950,6 +950,16 @@ export default function Chat() {
           >
             🐍
           </a>
+          <a
+            className="icon-button pond-link"
+            href="/pond/"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Idle Pond"
+            title="Idle Pond"
+          >
+            🪷
+          </a>
         </div>
         <div className="chat-sidebar-list">
           {sidebarRows.map((c) => (
@@ -1068,6 +1078,16 @@ export default function Chat() {
           title="Serpent Siege"
         >
           🐍
+        </a>
+        <a
+          className="icon-button pond-link"
+          href="/pond/"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Idle Pond"
+          title="Idle Pond"
+        >
+          🪷
         </a>
       </header>
 

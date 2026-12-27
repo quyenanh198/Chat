@@ -294,6 +294,16 @@ export default function Home() {
           >
             🐍
           </a>
+          <a
+            className="icon-button pond-link"
+            href="/pond/"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Idle Pond"
+            title="Idle Pond"
+          >
+            🪷
+          </a>
           <Link to="/settings" className="icon-button" aria-label="Settings">
             ⚙️
           </Link>
