@@ -1568,12 +1568,31 @@ a {
   box-shadow: 0 1px 4px rgba(90, 60, 160, 0.4);
 }
 .serpent-link:hover { filter: brightness(1.05); }
+/* Idle Pond: xanh nước hồ. */
+.pond-link {
+  text-decoration: none;
+  background: linear-gradient(135deg, #d8f5f2 0%, #5fb8b5 100%);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(30, 110, 115, 0.4);
+}
+.pond-link:hover { filter: brightness(1.05); }
 .chat-sidebar-head .farm-link { margin-left: auto; }
 .chat-header .farm-link { margin-left: auto; flex-shrink: 0; }
-.chat-header .mahjong-link, .chat-header .blockpuzzle-link, .chat-header .gunny-link, .chat-header .garden-link, .chat-header .worms-link, .chat-header .serpent-link { flex-shrink: 0; }
+.chat-header .mahjong-link, .chat-header .blockpuzzle-link, .chat-header .gunny-link, .chat-header .garden-link, .chat-header .worms-link, .chat-header .serpent-link, .chat-header .pond-link { flex-shrink: 0; }
 .chat-header h1 { flex: 1; }
 .home-header-actions { display: flex; align-items: center; gap: 0.35rem; }
 .home-header-actions .icon-button { text-decoration: none; }
+/* There are more games than fit beside a title: on phones, and in the narrow sidebar, they take a row of their own. */
+.chat-sidebar-head { flex-wrap: wrap; gap: 0.35rem 0.25rem; }
+.chat-sidebar-head::after { content: ''; order: 1; flex-basis: 100%; }
+.chat-sidebar-head a[target='_blank'] { order: 2; flex-shrink: 0; margin-left: 0; width: 2rem; height: 2rem; }
+@media (max-width: 1023.9px) {
+  .chat-header, .home-header { flex-wrap: wrap; justify-content: flex-start; gap: 0.35rem; }
+  .home-header-actions { display: contents; }
+  .home-header h1 { margin-right: auto; }
+  .chat-header::after, .home-header::after { content: ''; order: 1; flex-basis: 100%; }
+  .chat-header > a[target='_blank'], .home-header a[target='_blank'] { order: 2; flex-shrink: 0; margin-left: 0; }
+}
 
 /* ---------- Inline media thumbnails ---------- */
 
