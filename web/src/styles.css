@@ -1576,9 +1576,17 @@ a {
   box-shadow: 0 1px 4px rgba(30, 110, 115, 0.4);
 }
 .pond-link:hover { filter: brightness(1.05); }
+/* Cổng Cổ Tích: vàng đèn lồng. */
+.defense-link {
+  text-decoration: none;
+  background: linear-gradient(135deg, #fdeec4 0%, #e0a03a 100%);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(130, 85, 20, 0.4);
+}
+.defense-link:hover { filter: brightness(1.05); }
 .chat-sidebar-head .farm-link { margin-left: auto; }
 .chat-header .farm-link { margin-left: auto; flex-shrink: 0; }
-.chat-header .mahjong-link, .chat-header .blockpuzzle-link, .chat-header .gunny-link, .chat-header .garden-link, .chat-header .worms-link, .chat-header .serpent-link, .chat-header .pond-link { flex-shrink: 0; }
+.chat-header .mahjong-link, .chat-header .blockpuzzle-link, .chat-header .gunny-link, .chat-header .garden-link, .chat-header .worms-link, .chat-header .serpent-link, .chat-header .pond-link, .chat-header .defense-link { flex-shrink: 0; }
 .chat-header h1 { flex: 1; }
 .home-header-actions { display: flex; align-items: center; gap: 0.35rem; }
 .home-header-actions .icon-button { text-decoration: none; }
