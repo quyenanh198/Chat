@@ -960,6 +960,16 @@ export default function Chat() {
           >
             🪷
           </a>
+          <a
+            className="icon-button defense-link"
+            href="/defense/"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Cổng Cổ Tích"
+            title="Cổng Cổ Tích"
+          >
+            🏰
+          </a>
         </div>
         <div className="chat-sidebar-list">
           {sidebarRows.map((c) => (
@@ -1088,6 +1098,16 @@ export default function Chat() {
           title="Idle Pond"
         >
           🪷
+        </a>
+        <a
+          className="icon-button defense-link"
+          href="/defense/"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Cổng Cổ Tích"
+          title="Cổng Cổ Tích"
+        >
+          🏰
         </a>
       </header>
 

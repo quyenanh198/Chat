@@ -304,6 +304,16 @@ export default function Home() {
           >
             🪷
           </a>
+          <a
+            className="icon-button defense-link"
+            href="/defense/"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Cổng Cổ Tích"
+            title="Cổng Cổ Tích"
+          >
+            🏰
+          </a>
           <Link to="/settings" className="icon-button" aria-label="Settings">
             ⚙️
           </Link>
